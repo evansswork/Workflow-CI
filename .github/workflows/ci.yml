@@ -1,0 +1,50 @@
+name: MLflow retraining
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - MLProject/**
+      - .github/workflows/ci.yml
+permissions:
+  contents: write
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    env:
+      EXPORT_MODEL_DIR: ${{ github.workspace }}/model
+      MLFLOW_TRACKING_URI: file://${{ github.workspace }}/mlruns
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12.7'
+      - run: pip install -r MLProject/requirements.txt
+      - name: Retrain via MLflow Project
+        run: mlflow run MLProject --env-manager local
+      - uses: actions/upload-artifact@v4
+        with:
+          name: trained-model
+          path: model/
+      - name: Persist model in GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tar -czf trained-model.tar.gz model/
+          gh release create "model-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" trained-model.tar.gz --title "Model ${GITHUB_RUN_ID}" --notes "MLflow CI artifact"
+      - name: Build Docker image with MLflow
+        env:
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          test -n "$DOCKER_USER"
+          mlflow models build-docker -m model -n "$DOCKER_USER/evan-online-shoppers:${GITHUB_RUN_ID}"
+          docker tag "$DOCKER_USER/evan-online-shoppers:${GITHUB_RUN_ID}" "$DOCKER_USER/evan-online-shoppers:latest"
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Publish Docker images
+        env:
+          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          docker push "$DOCKER_USER/evan-online-shoppers:${GITHUB_RUN_ID}"
+          docker push "$DOCKER_USER/evan-online-shoppers:latest"
