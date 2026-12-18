@@ -38,7 +38,7 @@ jobs:
           DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
         run: |
           test -n "$DOCKER_USER"
-          mlflow models build-docker -m model -n "$DOCKER_USER/evan-online-shoppers:${GITHUB_RUN_ID}"
+          mlflow models build-docker --env-manager local -m model -n "$DOCKER_USER/evan-online-shoppers:${GITHUB_RUN_ID}"
           docker tag "$DOCKER_USER/evan-online-shoppers:${GITHUB_RUN_ID}" "$DOCKER_USER/evan-online-shoppers:latest"
       - uses: docker/login-action@v3
         if: env.DOCKER_USER != ''
