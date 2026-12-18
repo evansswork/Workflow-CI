@@ -8,7 +8,9 @@ from common import load_split, ROOT
 
 def main():
     mlflow.set_tracking_uri(os.getenv('MLFLOW_TRACKING_URI', (ROOT/'mlruns').as_uri()))
-    mlflow.set_experiment('Evan-Online-Shoppers-Baseline')
+    # A Project run already owns its experiment and run ID.
+    if not os.getenv('MLFLOW_RUN_ID'):
+        mlflow.set_experiment('Evan-Online-Shoppers-Baseline')
     mlflow.sklearn.autolog(log_models=True)
     X_train, X_test, y_train, y_test, _ = load_split()
     with mlflow.start_run(run_name='random-forest-baseline') as run:
