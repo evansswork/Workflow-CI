@@ -1,0 +1,4 @@
+Docker Hub: https://hub.docker.com/r/evanss06/evan-online-shoppers
+Verified successful CI: https://github.com/evansswork/Workflow-CI/actions/runs/50329488165
+Image: evanss06/evan-online-shoppers:50329488165
+Also published as :latest
